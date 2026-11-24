@@ -27,7 +27,8 @@ function parseArgs(argv) {
   const options = {
     variant: null, kingRules: [], games: 300, depth: 4, ms: 60,
     seed: 1, maxPlies: 120, adjudicate: 100, adjudicateBand: 30, out: null, quiet: false,
-    openingMinPlies: 2, openingMaxPlies: 4, openingMaxEval: 150, openings: null
+    openingMinPlies: 2, openingMaxPlies: 4, openingMaxEval: 150, openings: null,
+    ganesWeight: 0, ganesThreshold: 100
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -47,6 +48,8 @@ function parseArgs(argv) {
   --max-plies N         Límit de mig-moviments per partida (120)
   --adjudicate N        Límit de mig-moviments abans d'adjudicar (100)
   --adjudicate-band N   Banda d'avaluació per a taules en centipawns (30)
+  --ganes-weight N      Pes del terme de ganes (0)
+  --ganes-threshold N   Llindar de material (100); pes en cp/unitat d'avantatge de caça
   --out PATH            Fitxer JSON de sortida
   --quiet               Redueix la sortida de consola`);
       process.exit(0);
@@ -69,6 +72,8 @@ function parseArgs(argv) {
     else if (arg === '--opening-max-plies') options.openingMaxPlies = positiveInt(value, arg);
     else if (arg === '--opening-max-eval') options.openingMaxEval = nonNegativeInt(value, arg);
     else if (arg === '--openings') options.openings = positiveInt(value, arg);
+    else if (arg === '--ganes-weight') options.ganesWeight = nonNegativeInt(value, arg);
+    else if (arg === '--ganes-threshold') options.ganesThreshold = nonNegativeInt(value, arg);
     else if (arg === '--out') options.out = value;
     else fail('opció desconeguda: ' + arg);
   }
@@ -86,8 +91,12 @@ if (OPTIONS.adjudicate >= OPTIONS.maxPlies) {
 const cwd = process.cwd();
 const rulesPath = path.join(cwd, 'src/core/rules.js');
 if (!fs.existsSync(rulesPath)) fail('executa des de l’arrel del repositori');
-const rulesModule = await import(pathToFileURL(rulesPath).href);
-const { Engine: E, KING_RULES } = rulesModule;
+const enginePath = path.join(cwd, 'src/engine/engine.js');
+const engineModule = await import(pathToFileURL(enginePath).href);
+const { Engine: E } = engineModule;
+const KING_RULES = E.KING_RULES;
+E.evalConfig.ganesWeight = OPTIONS.ganesWeight;
+E.evalConfig.ganesThreshold = OPTIONS.ganesThreshold;
 
 const variants = {
   A: { vertCapture: true, celVisitsLimit: 0 },
@@ -136,10 +145,12 @@ function captureAt(state, move) {
 
 function generateOpenings(count, rng) {
   const savedRules = { ...KING_RULES };
+  const savedGanesWeight = E.evalConfig.ganesWeight;
   const openings = [];
   const maxAttempts = count * 20;
   Object.assign(KING_RULES, variants.A);
   try {
+    E.evalConfig.ganesWeight = 0;
     for (let attempt = 0; attempt < maxAttempts && openings.length < count; attempt++) {
       const targetParity = openings.length % 2;
       const parityLengths = [];
@@ -166,6 +177,7 @@ function generateOpenings(count, rng) {
     }
   } finally {
     Object.assign(KING_RULES, savedRules);
+    E.evalConfig.ganesWeight = savedGanesWeight;
   }
   if (openings.length < count) {
     console.warn(`[AB] WARNING: només s'han generat ${openings.length}/${count} obertures vàlides després de ${maxAttempts} intents.`);
@@ -397,6 +409,10 @@ const outName = OPTIONS.variant
 const outPath = path.resolve(OPTIONS.out || outName);
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 const output = {
+  config: {
+    ganesWeight: OPTIONS.ganesWeight,
+    ganesThreshold: OPTIONS.ganesThreshold
+  },
   meta: {
     variant: OPTIONS.variant,
     kingRules: { ...KING_RULES },

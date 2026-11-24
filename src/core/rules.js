@@ -75,6 +75,7 @@ export const KING_RULES = {
   vertCapture: true,
   celVisitsLimit: 0
 };
+export const evalConfig = { ganesWeight: 0, ganesThreshold: 100 };
 let CFG_HASH = null;
 let KING_RULES_HASH_TEXT = null;
 const CLASSICAL_MODE = Object.freeze({
@@ -683,6 +684,16 @@ const N1_BONUS = { 1: 25, 2: 30, 3: 30, 4: 40, 5: 40, 6: 0 };
 function evalState(st) {
   const b = st.b;
   let score = 0;
+  let materialScore = 0;
+  const ganesEnabled = evalConfig.ganesWeight > 0;
+  let whiteKingAttackersNear = 0, whiteKingDefendersNear = 0;
+  let blackKingAttackersNear = 0, blackKingDefendersNear = 0;
+  const whiteKingLevel = ganesEnabled ? st.k[WHITE] >> 7 : 0;
+  const whiteKingRow = ganesEnabled ? (st.k[WHITE] >> 4) & 7 : 0;
+  const whiteKingCol = ganesEnabled ? st.k[WHITE] & 7 : 0;
+  const blackKingLevel = ganesEnabled ? st.k[BLACK] >> 7 : 0;
+  const blackKingRow = ganesEnabled ? (st.k[BLACK] >> 4) & 7 : 0;
+  const blackKingCol = ganesEnabled ? st.k[BLACK] & 7 : 0;
   for (let lvl = 0; lvl < 2; lvl++) {
     const base = lvl * 128;
     for (let row = 0; row < 8; row++) {
@@ -691,6 +702,24 @@ function evalState(st) {
         if (p === 0) continue;
         const type = p > 0 ? p : -p;
         const s = p > 0 ? 1 : -1;
+        materialScore += s * PIECE_VALUE[type];
+        if (ganesEnabled) {
+          const whiteDistance = Math.max(
+            Math.abs(lvl - whiteKingLevel),
+            Math.abs(row - whiteKingRow),
+            Math.abs(col - whiteKingCol)
+          );
+          if (s < 0 && whiteDistance <= 2) whiteKingAttackersNear++;
+          else if (s > 0 && type !== KING && whiteDistance <= 1) whiteKingDefendersNear++;
+
+          const blackDistance = Math.max(
+            Math.abs(lvl - blackKingLevel),
+            Math.abs(row - blackKingRow),
+            Math.abs(col - blackKingCol)
+          );
+          if (s > 0 && blackDistance <= 2) blackKingAttackersNear++;
+          else if (s < 0 && type !== KING && blackDistance <= 1) blackKingDefendersNear++;
+        }
         const pstRow = s === WHITE ? row : 7 - row;
         const pstIdx = pstRow * 8 + col;
         let v = PIECE_VALUE[type];
@@ -707,7 +736,37 @@ function evalState(st) {
       }
     }
   }
-  return score;
+  if (!ganesEnabled) return score;
+  if (Math.abs(materialScore) <= evalConfig.ganesThreshold) return score;
+
+  const huntingSide = materialScore > 0 ? WHITE : BLACK;
+  const targetSide = huntingSide === WHITE ? BLACK : WHITE;
+  const kingSquare = st.k[targetSide];
+  const kingLevel = kingSquare >> 7;
+  const kingRow = (kingSquare >> 4) & 7;
+  const kingCol = kingSquare & 7;
+  const attackersNear = targetSide === WHITE ? whiteKingAttackersNear : blackKingAttackersNear;
+  const defendersNear = targetSide === WHITE ? whiteKingDefendersNear : blackKingDefendersNear;
+  let maximumNeighbors = 0;
+  let emptyNeighbors = 0;
+  for (let rowOffset = -1; rowOffset <= 1; rowOffset++) {
+    for (let colOffset = -1; colOffset <= 1; colOffset++) {
+      if (rowOffset === 0 && colOffset === 0) continue;
+      const row = kingRow + rowOffset;
+      const col = kingCol + colOffset;
+      if (row < 0 || row > 7 || col < 0 || col > 7) continue;
+      maximumNeighbors++;
+      if (b[kingLevel * 128 + row * 16 + col] === 0) emptyNeighbors++;
+    }
+  }
+  maximumNeighbors++;
+  if (b[(1 - kingLevel) * 128 + kingRow * 16 + kingCol] === 0) emptyNeighbors++;
+
+  const confinement = maximumNeighbors - emptyNeighbors;
+  const huntScore = Math.max(0, attackersNear - defendersNear + confinement);
+  const cap = Math.min(200, Math.abs(materialScore) * 0.5);
+  const bonus = Math.min(cap, huntScore * evalConfig.ganesWeight);
+  return score + (materialScore > 0 ? bonus : -bonus);
 }
 
 // ---------------- Fi de partida ----------------
@@ -1072,7 +1131,7 @@ const Engine2 = {
   GID_WQ, GID_WK, GID_BQ, GID_BK,
   PIECE_LETTER, PIECE_VALUE,
   idxOf, rowOf, colOf, lvlOf, otherLevel, squareName,
-  CFG, KING_RULES, CLASSICAL_MODE, setConfig, variantConfig,
+  CFG, KING_RULES, evalConfig, CLASSICAL_MODE, setConfig, variantConfig,
   initialState, cloneState, stateEqual,
   attacked, inCheck,
   genPseudo, genMoves, getKey, refreshKey,
