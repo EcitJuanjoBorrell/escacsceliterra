@@ -60,6 +60,7 @@ const FILE_CHARS = 'abcdefgh';
 function squareName(i) { return FILE_CHARS[colOf(i)] + (8 - rowOf(i)) + (lvlOf(i) === 1 ? '\u00b9' : ''); }
 const PIECE_LETTER = { 1: 'P', 2: 'C', 3: 'A', 4: 'T', 5: 'D', 6: 'R' };
 const PIECE_VALUE = { 1: 100, 2: 300, 3: 310, 4: 500, 5: 900, 6: 0 };
+const HUNT_ATTACKER_WEIGHT = { 1: 0, 2: 1, 3: 1, 4: 2, 5: 3, 6: 0 };
 
 // ---------------- Configuració de regles ----------------
 const CFG = {
@@ -75,7 +76,7 @@ export const KING_RULES = {
   vertCapture: true,
   celVisitsLimit: 0
 };
-export const evalConfig = { ganesWeight: 0, ganesThreshold: 100 };
+export const evalConfig = { ganesWeight: 8, ganesThreshold: 100 };
 let CFG_HASH = null;
 let KING_RULES_HASH_TEXT = null;
 const CLASSICAL_MODE = Object.freeze({
@@ -686,8 +687,9 @@ function evalState(st) {
   let score = 0;
   let materialScore = 0;
   const ganesEnabled = evalConfig.ganesWeight > 0;
-  let whiteKingAttackersNear = 0, whiteKingDefendersNear = 0;
-  let blackKingAttackersNear = 0, blackKingDefendersNear = 0;
+  let whiteNonPawnPieces = 0, blackNonPawnPieces = 0;
+  let whiteKingAttackersWeighted = 0, whiteKingDefendersNear = 0;
+  let blackKingAttackersWeighted = 0, blackKingDefendersNear = 0;
   const whiteKingLevel = ganesEnabled ? st.k[WHITE] >> 7 : 0;
   const whiteKingRow = ganesEnabled ? (st.k[WHITE] >> 4) & 7 : 0;
   const whiteKingCol = ganesEnabled ? st.k[WHITE] & 7 : 0;
@@ -703,13 +705,17 @@ function evalState(st) {
         const type = p > 0 ? p : -p;
         const s = p > 0 ? 1 : -1;
         materialScore += s * PIECE_VALUE[type];
+        if (type !== PAWN && type !== KING) {
+          if (s === WHITE) whiteNonPawnPieces++;
+          else blackNonPawnPieces++;
+        }
         if (ganesEnabled) {
           const whiteDistance = Math.max(
             Math.abs(lvl - whiteKingLevel),
             Math.abs(row - whiteKingRow),
             Math.abs(col - whiteKingCol)
           );
-          if (s < 0 && whiteDistance <= 2) whiteKingAttackersNear++;
+          if (s < 0 && whiteDistance <= 2) whiteKingAttackersWeighted += HUNT_ATTACKER_WEIGHT[type];
           else if (s > 0 && type !== KING && whiteDistance <= 1) whiteKingDefendersNear++;
 
           const blackDistance = Math.max(
@@ -717,7 +723,7 @@ function evalState(st) {
             Math.abs(row - blackKingRow),
             Math.abs(col - blackKingCol)
           );
-          if (s > 0 && blackDistance <= 2) blackKingAttackersNear++;
+          if (s > 0 && blackDistance <= 2) blackKingAttackersWeighted += HUNT_ATTACKER_WEIGHT[type];
           else if (s < 0 && type !== KING && blackDistance <= 1) blackKingDefendersNear++;
         }
         const pstRow = s === WHITE ? row : 7 - row;
@@ -737,35 +743,50 @@ function evalState(st) {
     }
   }
   if (!ganesEnabled) return score;
-  if (Math.abs(materialScore) <= evalConfig.ganesThreshold) return score;
+  const materialAdvantage = Math.abs(materialScore);
+  const threshold = evalConfig.ganesThreshold;
+  if (materialAdvantage <= threshold) return score;
 
   const huntingSide = materialScore > 0 ? WHITE : BLACK;
+  const leaderNonPawnPieces = huntingSide === WHITE ? whiteNonPawnPieces : blackNonPawnPieces;
+  if (leaderNonPawnPieces === 0) return score;
   const targetSide = huntingSide === WHITE ? BLACK : WHITE;
   const kingSquare = st.k[targetSide];
   const kingLevel = kingSquare >> 7;
   const kingRow = (kingSquare >> 4) & 7;
   const kingCol = kingSquare & 7;
-  const attackersNear = targetSide === WHITE ? whiteKingAttackersNear : blackKingAttackersNear;
+  const attackersWeighted = targetSide === WHITE ? whiteKingAttackersWeighted : blackKingAttackersWeighted;
   const defendersNear = targetSide === WHITE ? whiteKingDefendersNear : blackKingDefendersNear;
-  let maximumNeighbors = 0;
-  let emptyNeighbors = 0;
+  const maximumNeighbors = 9;
+  let onBoardNeighbours = 1;
+  let enemyOccupiedNeighbors = 0;
   for (let rowOffset = -1; rowOffset <= 1; rowOffset++) {
     for (let colOffset = -1; colOffset <= 1; colOffset++) {
       if (rowOffset === 0 && colOffset === 0) continue;
       const row = kingRow + rowOffset;
       const col = kingCol + colOffset;
       if (row < 0 || row > 7 || col < 0 || col > 7) continue;
-      maximumNeighbors++;
-      if (b[kingLevel * 128 + row * 16 + col] === 0) emptyNeighbors++;
+      onBoardNeighbours++;
+      const neighborPiece = b[kingLevel * 128 + row * 16 + col];
+      if (neighborPiece !== 0 && (neighborPiece > 0 ? WHITE : BLACK) === huntingSide) {
+        enemyOccupiedNeighbors++;
+      }
     }
   }
-  maximumNeighbors++;
-  if (b[(1 - kingLevel) * 128 + kingRow * 16 + kingCol] === 0) emptyNeighbors++;
+  const otherLevelPiece = b[(1 - kingLevel) * 128 + kingRow * 16 + kingCol];
+  if (otherLevelPiece !== 0 && (otherLevelPiece > 0 ? WHITE : BLACK) === huntingSide) {
+    enemyOccupiedNeighbors++;
+  }
 
-  const confinement = maximumNeighbors - emptyNeighbors;
-  const huntScore = Math.max(0, attackersNear - defendersNear + confinement);
-  const cap = Math.min(200, Math.abs(materialScore) * 0.5);
-  const bonus = Math.min(cap, huntScore * evalConfig.ganesWeight);
+  const blocked = maximumNeighbors - onBoardNeighbours + enemyOccupiedNeighbors;
+  const huntScore = attackersWeighted < 2
+    ? 0
+    : Math.max(0, attackersWeighted - defendersNear + blocked);
+  const cap = 60;
+  const ramp = threshold === 0
+    ? 1
+    : Math.max(0, Math.min(1, (materialAdvantage - threshold) / (threshold * 3)));
+  const bonus = Math.min(cap, huntScore * evalConfig.ganesWeight) * ramp;
   return score + (materialScore > 0 ? bonus : -bonus);
 }
 
@@ -820,6 +841,7 @@ function moveText(st, m) {
 // (jugades tranquil·les que han tallat a aquesta fondària) > historial.
 // L'ordre només afecta la velocitat: el valor d'alfa-beta no en depèn.
 const MAX_PLY = 64;
+const MAX_CHECK_EXTENSIONS = 3;
 const HIST_MAX = 6000;
 let _killers = [];                         // per ply: [clau1, clau2]
 const _history = new Int32Array(256 * 256); // [from*256+to] -> afecte (<= HIST_MAX)
@@ -873,28 +895,40 @@ let _nodes = 0, _deadline = 0;
 function qsearch(st, alpha, beta, ply) {
   _nodes++;
   if ((_nodes & 2047) === 0 && Date.now() > _deadline) throw TIMEOUT;
+  const checked = inCheck(st, st.turn);
   const stand = (st.turn === WHITE ? 1 : -1) * evalState(st);
-  if (stand >= beta) return beta;
-  if (stand > alpha) alpha = stand;
-  if (ply > 48) return alpha;
-  const caps = genPseudo(st, true);
-  orderMoves(st, caps, null);
+  if (!checked) {
+    if (stand >= beta) return beta;
+    if (stand > alpha) alpha = stand;
+    if (ply > 48) return alpha;
+  }
+  const moves = genPseudo(st, !checked);
+  orderMoves(st, moves, null);
   const mover = st.turn;
-  for (const m of caps) {
+  let legal = 0;
+  for (const m of moves) {
     make(st, m);
     if (inCheck(st, mover)) { unmake(st); continue; }
-    const sc = -qsearch(st, -beta, -alpha, ply + 1);
+    legal++;
+    const sc = ply > 48
+      ? -(st.turn === WHITE ? 1 : -1) * evalState(st)
+      : -qsearch(st, -beta, -alpha, ply + 1);
     unmake(st);
     if (sc >= beta) return beta;
     if (sc > alpha) alpha = sc;
   }
+  if (checked && legal === 0) return -(MATE - ply);
   return alpha;
 }
 
-function negamax(st, depth, alpha, beta, ply) {
+function negamax(st, depth, alpha, beta, ply, extensions = 0) {
   _nodes++;
   if ((_nodes & 2047) === 0 && Date.now() > _deadline) throw TIMEOUT;
   if (st.half >= 100) return 0;
+  if (inCheck(st, st.turn) && extensions < MAX_CHECK_EXTENSIONS) {
+    depth++;
+    extensions++;
+  }
   if (depth <= 0) return qsearch(st, alpha, beta, ply);
   const moves = genPseudo(st);
   orderMoves(st, moves, null, ply);
@@ -908,10 +942,10 @@ function negamax(st, depth, alpha, beta, ply) {
     // altres amb finestra nul·la i només es tornen a cercar si "superen" alfa
     let sc;
     if (legal === 1) {
-      sc = -negamax(st, depth - 1, -beta, -alpha, ply + 1);
+      sc = -negamax(st, depth - 1, -beta, -alpha, ply + 1, extensions);
     } else {
-      sc = -negamax(st, depth - 1, -alpha - 1, -alpha, ply + 1);
-      if (sc > alpha && sc < beta) sc = -negamax(st, depth - 1, -beta, -alpha, ply + 1);
+      sc = -negamax(st, depth - 1, -alpha - 1, -alpha, ply + 1, extensions);
+      if (sc > alpha && sc < beta) sc = -negamax(st, depth - 1, -beta, -alpha, ply + 1, extensions);
     }
     unmake(st);
     if (sc >= beta) {
@@ -939,6 +973,7 @@ function search(state, opts) {
   const rootMoves = genMoves(st, true);
   const info = { move: null, score: 0, depth: 0, nodes: 0, timeMs: 0, random: false };
   if (rootMoves.length === 0) return info;
+  const rootCheckExtension = inCheck(st, st.turn) ? 1 : 0;
 
   if (opts.blunder && Math.random() < opts.blunder) {
     info.move = rootMoves[(Math.random() * rootMoves.length) | 0];
@@ -968,7 +1003,14 @@ function search(state, opts) {
     try {
       for (const m of rootMoves) {
         make(st, m);
-        const sc = -negamax(st, depth - 1, -beta, -alpha, 1);
+        const sc = -negamax(
+          st,
+          depth - 1 + rootCheckExtension,
+          -beta,
+          -alpha,
+          1,
+          rootCheckExtension
+        );
         unmake(st);
         if (sc > iterScore) { iterScore = sc; iterBest = m; }
         if (sc > alpha) { alpha = sc; iterExacts.push({ m, sc }); }

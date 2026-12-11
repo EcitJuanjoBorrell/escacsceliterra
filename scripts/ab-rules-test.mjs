@@ -48,8 +48,8 @@ function parseArgs(argv) {
   --max-plies N         Límit de mig-moviments per partida (120)
   --adjudicate N        Límit de mig-moviments abans d'adjudicar (100)
   --adjudicate-band N   Banda d'avaluació per a taules en centipawns (30)
-  --ganes-weight N      Pes del terme de ganes (0)
-  --ganes-threshold N   Llindar de material (100); pes en cp/unitat d'avantatge de caça
+  --ganes-weight N      Pes del terme de ganes (8); cp per unitat de huntScore
+  --ganes-threshold N   Llindar de material (100)
   --out PATH            Fitxer JSON de sortida
   --quiet               Redueix la sortida de consola`);
       process.exit(0);
