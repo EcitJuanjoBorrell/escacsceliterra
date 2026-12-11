@@ -3,10 +3,10 @@
 /* Generador d'autopartides ECIT headless (Node, sense navegador ni adapter).
 
    Fa jugar el motor real (src/core/rules.js) contra ell mateix amb política
-   materialista d'1 pas de vista i MODE PER LLAVORS: les primeres jugades de
-   l'obertura estan fixades (les legals de la posició inicial per defecte, o
-   seqüències via --seed-moves) i es generen N partides per llavor amb
-   temperatura per obtenir varietat. Les partides que arriben al límit de
+   de cerca i MODE PER LLAVORS: opcionalment es poden fixar jugades inicials
+   via --seed-depth o --seed-moves; per defecte decideix la cerca des del ply 1.
+   Es generen N partides per llavor amb temperatura per obtenir varietat.
+   Les partides que arriben al límit de
    plies s'ADJUDICEN per material (|mat| >= llindar → victòria; sinó taula):
    això converteix la censura de llargada en senyal útil (mesurat al corpus
    19-11: 93% de censura → ~91% de partides decisives).
@@ -21,7 +21,7 @@
    partida porta la seva llavor numèrica derivada a la capçalera # seed.
 
    Exemples:
-     node scripts/generate.mjs --games 300 --seed 42 --out corpus/ecit.txt
+     node scripts/generate.mjs --games 300 --depth 4 --ms 60 --seed 42 --out corpus/ecit.txt
      node scripts/generate.mjs --per-seed 25 --append --out corpus/ecit.txt
      node scripts/generate.mjs --seed-moves "0d2>1d2 0e8>1e8, 0e2>0e4 0e7>1e7" --per-seed 30
 */
@@ -41,8 +41,8 @@ function toNum(v, name) { const n = Number(v); if (!Number.isFinite(n) || n < 0)
 
 function parseArgs(argv) {
   const o = {
-    games: 300, perSeed: null, seedDepth: 1, seedMoves: '', maxPlies: 120,
-    temperature: 0.35, seed: null, out: 'ecit-corpus.txt', append: false,
+    games: 300, perSeed: null, seedDepth: 0, seedMoves: '', maxPlies: 120,
+    depth: 4, ms: 60, temperature: 0.35, seed: null, out: 'ecit-corpus.txt', append: false,
     adjudicate: true, threshold: 250, dedupe: true, dedupeAttempts: 8,
     repo: '', quiet: false, help: false
   };
@@ -52,9 +52,11 @@ function parseArgs(argv) {
     switch (a) {
       case '--games': o.games = toInt(val(), a); break;
       case '--per-seed': o.perSeed = toInt(val(), a); break;
-      case '--seed-depth': o.seedDepth = toInt(val(), a); break;
+      case '--seed-depth': o.seedDepth = toNum(val(), a); if (!Number.isInteger(o.seedDepth)) die(a + ' ha de ser un enter >= 0'); break;
       case '--seed-moves': o.seedMoves = val(); break;
       case '--max-plies': o.maxPlies = toInt(val(), a); break;
+      case '--depth': o.depth = toInt(val(), a); break;
+      case '--ms': o.ms = toInt(val(), a); break;
       case '--temperature': o.temperature = toNum(val(), a); break;
       case '--seed': o.seed = Number(val()); if (!Number.isFinite(o.seed)) die(a + ' ha de ser numèric'); o.seed = o.seed >>> 0; break;
       case '--out': o.out = val(); break;
@@ -77,8 +79,10 @@ function printHelp() {
 
   --games N                partides totals (es reparteixen entre les llavors) [300]
   --per-seed N             partides per llavor (sobreescriu --games; total = N × llavors)
-  --seed-depth K           profunditat de les llavors generades: 1 = les jugades
-                           legals inicials (per defecte), 2 = jugada + resposta
+  --seed-depth K           profunditat de les llavors generades: 0 = cap jugada
+                           forçada (per defecte), 1 = jugada legal inicial
+  --depth N                profunditat màxima de cerca per jugada [4]
+  --ms N                   temps màxim de cerca per jugada, en ms [60]
   --seed-moves "..."       llavors explícites, seqüències separades per comes
                            (ex.: "0d2>1d2 0e8>1e8, 0e2>0e4 0e7>1e7")
   --max-plies N            límit de llargada per partida [120]
@@ -112,6 +116,10 @@ const repoRoot = findRepoRoot(OPT.repo);
 if (!repoRoot) die('no trobo src/core/rules.js: executa des de l\u2019arrel del repo o fes servir --repo');
 const rulesMod = await import(pathToFileURL(path.join(repoRoot, 'src', 'core', 'rules.js')).href);
 const E = rulesMod.Engine2 ?? rulesMod.Engine;
+// Keep generated-book scores independent of the optional hunt bonus.
+// Compat: l'engine actual (rules.js 7-12) ja no exporta evalConfig; el seu
+// evalState no té cap bonus de ganes, així que no cal res.
+if (rulesMod.evalConfig) rulesMod.evalConfig.ganesWeight = 0;
 const BUILD = 'rules-' + crypto.createHash('sha256')
   .update(fs.readFileSync(path.join(repoRoot, 'src', 'core', 'rules.js'))).digest('hex').slice(0, 8);
 
@@ -174,14 +182,26 @@ function findMove(st, p) {
     && (p.promo ? m.promo === p.promo : !m.promo));
 }
 
-/* ---------- política materialista d'1 pas de vista ---------- */
+/* ---------- política de cerca ---------- */
 
 function pickMove(st, moves, rnd, temperature) {
   const mover = st.turn; // 1 blanques | -1 negres
-  const scored = moves.map(m => {
+  const candidates = st.ply === 0
+    ? moves.filter(m => !(m.flag === E.F_VERT && E.lvlOf(m.to) === 1))
+    : moves;
+  const scored = candidates.map(m => {
     const c = E.cloneState(st);
     E.make(c, m);
-    let v = mover * material(c); // perspectiva de qui mou
+    const result = E.search(c, {
+      maxDepth: OPT.depth,
+      timeMs: OPT.ms,
+      variety: 0,
+      blunder: 0
+    });
+    if (!Number.isFinite(result.score)) {
+      throw new Error('puntuació no finita retornada per Engine.search()');
+    }
+    let v = -result.score; // la cerca puntua des de la perspectiva de qui mou a c
     const s = E.gameStatus(c);
     if (s.over) {
       if (s.winner === mover) v += 100000;      // fa mat: millor de tot
@@ -445,9 +465,9 @@ for (let si = 0; si < seeds.length; si++) {
     outBlocks.push([
       '# result: ' + resultToken,
       '# source: autopartida',
-      '# label: Auto ' + String(labelNo).padStart(4, '0') + ' · material',
+      '# label: Auto ' + String(labelNo).padStart(4, '0') + ' · search-d' + OPT.depth,
       '# endreason: ' + g.endreason,
-      '# policy: material',
+      '# policy: search-d' + OPT.depth,
       '# level: -',
       '# seed: ' + gameSeed,
       '# variant: ecit',
@@ -510,7 +530,7 @@ if (outBlocks.length) {
       ? await parseValidationSample(X, outPath)
       : { parsed: X.parseGames(fs.readFileSync(outPath, 'utf8')), total: generated, sampled: generated };
     const parsed = validation.parsed;
-    const labelsIntact = parsed.ok && parsed.games.some(g => /^Auto \d+ · material$/.test(g.label));
+    const labelsIntact = parsed.ok && parsed.games.some(g => /^Auto \d+ · search-d\d+$/.test(g.label));
     console.log('parseGames: ' + (parsed.ok ? 'ok' : 'FALLA') + ' · ' + parsed.games.length + ' partides importades · errors: ' + parsed.errors.length
       + ' · labels intactes: ' + (labelsIntact ? 'sí' : 'no (bug conegut del filtre d\u2019experiència.js:230 — veure doc)')
       + (outputBytes > 4 * 1024 * 1024 ? ` · mostra: ${Math.min(200, validation.total)} primeres + ${Math.min(200, Math.max(0, validation.total - 200))} últimes de ${validation.total} partides (${validation.sampled} úniques)` : ''));
