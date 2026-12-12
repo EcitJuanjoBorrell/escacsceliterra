@@ -1,1 +1,1 @@
-{"schema":1,"variant":"ecit","build":"rules-a428f2b7","generated":"2026-12-11","criteria":{"minObs":3,"minWilson":0.35,"maxPly":16},"source":{"games":20,"duplicates":0,"files":["corpus/ecit-search-d4-20.txt"]},"entries":{}}
+{"schema":1,"variant":"ecit","build":"rules-a428f2b7","generated":"2026-12-12","criteria":{"minObs":3,"minWilson":0.35,"maxPly":16},"source":{"games":53,"duplicates":0,"files":["corpus/ecit-search-d4-55.txt"]},"entries":{}}
