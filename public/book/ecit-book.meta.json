@@ -2,7 +2,14 @@
   "schema": 1,
   "variant": "ecit",
   "build": "rules-a428f2b7",
-  "generated": "2026-12-12",
-  "plies": {},
-  "varietyPositions": 0
+  "generated": "2026-12-14",
+  "plies": {
+    "1": {
+      "entries": 1,
+      "observations": 93,
+      "solidMoves": 2,
+      "varietyPositions": 1
+    }
+  },
+  "varietyPositions": 1
 }
