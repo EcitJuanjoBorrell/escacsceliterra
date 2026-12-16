@@ -6,16 +6,20 @@ on:
       num_blocks:
         description: 'Nombre de blocs de 5 partides'
         required: true
-        default: '4'
+        default: '6'
       base_seed:
         description: 'Seed base (rang Actions: 900000+)'
         required: true
-        default: '900010'
+        default: '900100'
   schedule:
     - cron: '0 23 * * 2,5'
 
 permissions:
   contents: write
+
+concurrency:
+  group: generar-corpus-ecit
+  cancel-in-progress: false
 
 jobs:
   generar:
@@ -31,37 +35,46 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Install dependencies
         run: npm ci
 
       - name: Generar blocs
         env:
-          NUM_BLOCKS: ${{ github.event.inputs.num_blocks || '4' }}
-          BASE_SEED: ${{ github.event.inputs.base_seed || '900010' }}
+          NUM_BLOCKS: ${{ github.event.inputs.num_blocks || '6' }}
+          BASE_SEED: ${{ github.event.inputs.base_seed || '900100' }}
+          RUN_DIR: corpus/chunks-actions/${{ github.run_id }}
         run: |
-          mkdir -p corpus/chunks-actions
+          mkdir -p "$RUN_DIR"
           LOG="generacio-actions-${GITHUB_RUN_ID}.log"
-          echo "🚀 Actions: ${NUM_BLOCKS} blocs × 5 | seed base ${BASE_SEED} | $(date)"
+
+          echo "🚀 Actions: ${NUM_BLOCKS} blocs × 5 | seed base ${BASE_SEED} | run ${GITHUB_RUN_ID} | $(date)"
+
           for b in $(seq 0 $((NUM_BLOCKS - 1))); do
             SEED=$((BASE_SEED + b * 5))
-            OUT="corpus/chunks-actions/block-$(printf '%02d' "$b").txt"
+            OUT="$RUN_DIR/block-$(printf '%02d' "$b").txt"
+
             echo "=== Bloc $((b + 1))/${NUM_BLOCKS} | seed $SEED | $(date) ===" >> "$LOG"
+
             node scripts/generate.mjs \
               --games 5 \
               --depth 4 \
               --ms 60 \
               --seed "$SEED" \
               --out "$OUT" >> "$LOG" 2>&1
+
             sleep 2
           done
+
           echo "=== FINIT | $(date) ===" >> "$LOG"
 
       - name: Verificar blocs complets
+        env:
+          RUN_DIR: corpus/chunks-actions/${{ github.run_id }}
         run: |
           echo "== Blocs generats =="
-          for f in corpus/chunks-actions/block-*.txt; do
+          for f in "$RUN_DIR"/block-*.txt; do
             n=$(grep -c '^# result:' "$f" 2>/dev/null || echo 0)
             echo "$f -> $n partides"
           done
@@ -70,16 +83,22 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: corpus-blocs-actions-${{ github.run_id }}
-          path: corpus/chunks-actions/
+          path: corpus/chunks-actions/${{ github.run_id }}/
           retention-days: 30
 
       - name: Commit i push dels blocs complets
+        env:
+          RUN_DIR: corpus/chunks-actions/${{ github.run_id }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+
           VALID=0
-          for f in corpus/chunks-actions/block-*.txt; do
+
+          for f in "$RUN_DIR"/block-*.txt; do
             n=$(grep -c '^# result:' "$f" 2>/dev/null || echo 0)
+
             if [ "$n" -eq 5 ]; then
               git add "$f"
               VALID=$((VALID + 1))
@@ -88,13 +107,18 @@ jobs:
               rm -f "$f"
             fi
           done
+
           if [ "$VALID" -gt 0 ]; then
-            git commit -m "chore: ${VALID} blocs d'actions (${VALID}*5 partides) seeds 900000+"
-            git pull --rebase origin main || true
+            git commit -m "chore: ${VALID} blocs d'actions (${VALID}*5 partides) run ${GITHUB_RUN_ID}"
+
+            git pull --rebase origin main || {
+              git rebase --abort || true
+              echo "⚠️ Conflicte o error al rebase. No es fa push, però l'artefacte queda disponible."
+              exit 1
+            }
+
             git push origin HEAD:main
             echo "✅ ${VALID} blocs pujats"
           else
             echo "⚠️ Cap bloc complet. No es fa push."
           fi
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
