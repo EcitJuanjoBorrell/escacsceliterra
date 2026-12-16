@@ -10,19 +10,23 @@ on:
       base_seed:
         description: 'Seed base (rang Actions: 900000+)'
         required: true
-        default: '900000'
+        default: '900010'
   schedule:
-    # Cada dimarts i divendres a les 23:00 UTC (00:00 hora peninsular)
-    - cron: '0 23 2,5 * *'
+    - cron: '0 23 * * 2,5'
+
+permissions:
+  contents: write
 
 jobs:
   generar:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 300
 
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -35,13 +39,11 @@ jobs:
       - name: Generar blocs
         env:
           NUM_BLOCKS: ${{ github.event.inputs.num_blocks || '4' }}
-          BASE_SEED: ${{ github.event.inputs.base_seed || '900000' }}
+          BASE_SEED: ${{ github.event.inputs.base_seed || '900010' }}
         run: |
           mkdir -p corpus/chunks-actions
           LOG="generacio-actions-${GITHUB_RUN_ID}.log"
-
           echo "🚀 Actions: ${NUM_BLOCKS} blocs × 5 | seed base ${BASE_SEED} | $(date)"
-
           for b in $(seq 0 $((NUM_BLOCKS - 1))); do
             SEED=$((BASE_SEED + b * 5))
             OUT="corpus/chunks-actions/block-$(printf '%02d' "$b").txt"
@@ -54,7 +56,6 @@ jobs:
               --out "$OUT" >> "$LOG" 2>&1
             sleep 2
           done
-
           echo "=== FINIT | $(date) ===" >> "$LOG"
 
       - name: Verificar blocs complets
@@ -76,8 +77,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-
-          # Només blocs amb exactament 5 partides
           VALID=0
           for f in corpus/chunks-actions/block-*.txt; do
             n=$(grep -c '^# result:' "$f" 2>/dev/null || echo 0)
@@ -89,9 +88,9 @@ jobs:
               rm -f "$f"
             fi
           done
-
           if [ "$VALID" -gt 0 ]; then
             git commit -m "chore: ${VALID} blocs d'actions (${VALID}*5 partides) seeds 900000+"
+            git pull --rebase origin main || true
             git push origin HEAD:main
             echo "✅ ${VALID} blocs pujats"
           else
