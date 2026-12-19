@@ -1,0 +1,59 @@
+# result: 1-0
+# source: autopartida
+# label: Auto 0001 · search-d4
+# endreason: mate
+# policy: search-d4
+# level: -
+# seed: 900125
+# variant: ecit
+# build: rules-a428f2b7
+# date: 2026-12-19
+0g1>0f3 0e7>1e7 0a1>1a1 0b8>0c6 0f3>1f3 0d8>0h4 1a1>1c1 1e7>0e7 1c1>1c8 0g8>0f6 0c1>1c1 0f6>0e4 1c8>1e8 0e8>1e8 0d1>0c1 0d7>1d7 0b1>0a3 0c6>0e5 0a3>0b5 0h4>0f6 0c2>0c4 0b7>1b7 1f3>1e1 0f6>1f6 0b5>0c7 1f6>1a1 0d2>0d4 0a8>1a8 0d4>0e5 0c8>0g4 0e5>0e6 1e8>1e7 0f2>0f4 0g7>0g5 0f4>0g5 0f8>0g7 1c1>1f4 1a8>1b8 1e5>1f7 0g4>0e2 1f4>1e5 1a1>1a5 0f1>0e2 1e7>1f7 1e1>1g2 0f7>0e6 0c1>0b1 0e4>0g5 0b1>0d1 1a5>0a5 0e1>0f2 1b8>1e8 0e2>0f1 1e8>1f8 0a2>0a3 0g7>0b2 1e5>1b2 0b2>0c1 0d1>0c1 0a7>1a7 0f2>0e2 0a5>0e5 0e2>1e2 0h7>0h6 0h1>1h1 1f8>1a8 1h1>1h7 1f7>1g8 1h7>1g7 1g8>0g8 1b2>1a1 1a8>1e8 0h2>0h4 0e7>1e7 0c7>0b5 0e5>0f5 1e2>1e1 0h6>1h6 0c1>0g5 0f5>0g6 0g5>0g6 0g8>0f8 1g7>0g7 0h8>0h6 0g7>0g8 0f8>0e7 0g6>0g7
+
+# result: 0-1
+# source: autopartida
+# label: Auto 0002 · search-d4
+# endreason: adjudicada
+# policy: search-d4
+# level: -
+# seed: 795908
+# variant: ecit
+# build: rules-a428f2b7
+# date: 2026-12-19
+0b1>0c3 0h8>1h8 0c3>0d5 1h8>1g8 0f2>0f3 0c7>0c6 0d1>1d1 0b7>0b6 0h2>0h4 1g8>1a8 0b2>1b2 1a8>1e8 1b2>1b3 0h7>0h6 0h1>1h1 0e7>0e6 1d1>1d6 0g7>1g7 1h1>1h7 0f8>0d6 0a1>0b1 0d6>0c5 0b1>0b3 1e8>1e6 1d6>1d4 1e6>1h6 0d5>0b6 0d8>0h4 0e1>1e1 0a7>0b6 0c1>0a3 0c5>0g1 1d4>1d2 0g1>0c5 0a3>0c5 1g1>1f3 1e1>1d1 0b6>0c5 0b3>0b2 1h6>1h7 0b2>0b8 0a8>0b8 1d2>1d6 1f3>1g1 0g2>0g3 0h4>0h1 0f1>1f1 0c6>1c6 0g3>1g3 0f7>1f7 1d1>1c2 0h1>0f1 1d6>0d6 0f1>1f1 0d6>0b8 1f1>1e2 0d2>1d2 0g8>0e7 1c5>1g1 1h7>1h8 0a2>1a2 1e2>1e4 1c2>1c1 0e8>1e8 0f3>0f4 1e4>1f5 1b6>1b7 0d7>0d5 1g1>1a7 1f5>1b5 0b8>0a7 0e7>0f5 0f4>1f4 1b5>1b7 1b8>1c6 0h6>1h6 0a7>0c5 0c8>0a6 1a7>1b8 1h4>1h3 0c5>0a5 0a6>0e2 1c6>1a5 1b7>1b4 0a5>0e1 0e2>0g4 1a2>0a2 1h6>0h6 1b8>1d6 0g4>0h5 0c2>0c4 0h5>0g4 1f4>1f5 1b4>1b5 1c1>1c2 1b5>1a6 1d6>1f4 1a6>1f6 1d2>1d3 0d5>0c4 1a5>1c4 1f7>0f7 1b3>1b4 1f6>1a6 0e1>0c3 1a6>1a2 1c2>1c1 1h8>1f8 0c3>0e1 1a2>1a1 1c1>1d2 1g7>1g6 1f4>1e5 1a1>1d1 1d2>1e3 0g4>0f3 0e1>0f1 0f3>0c6 1c4>1d6 1e8>1d8
+
+# result: 1-0
+# source: autopartida
+# label: Auto 0003 · search-d4
+# endreason: mate
+# policy: search-d4
+# level: -
+# seed: 953903
+# variant: ecit
+# build: rules-a428f2b7
+# date: 2026-12-19
+0e2>0e4 0d7>1d7 0f1>0e2 0c8>0d7 0f2>1f2 0a8>1a8 0e4>1e4 1a8>1f8 0d1>1d1 0h7>0h6 0c2>1c2 0b7>0b5 0b2>0b3 0g7>0g6 0b1>0a3 0a7>0a6 1e4>1e5 1f8>1c8 0g1>0f3 0g8>0f6 0b3>0b4 0e7>0e5 0a3>0c2 1c8>1a8 1d1>1d7 0d7>0c6 1f2>1f3 0a6>1a6 0g2>0g3 0f6>0g4 0c2>0a3 1a8>0a8 1d7>1g4 0d8>0d7 0a3>0b5 0g6>1g6 0g3>1g3 0b8>0a6 1c2>1c3 0e8>1e8 0b5>0c7 0d7>0e7 1g4>1e6 1e8>1f8 1e6>1f6 1f8>1g8 0c7>0a8 1g8>1h7 0c1>1c1 0e7>0b7 1c3>1c4 1g6>0g6 0e2>0a6 0f8>0b4 0a6>0b7 0b4>0c3 1f6>1f7 1h7>0h7 1f7>0f7 0h7>1h7 0f7>0g6 1h7>1g7 1a8>1g8
+
+# result: 0-1
+# source: autopartida
+# label: Auto 0004 · search-d4
+# endreason: adjudicada
+# policy: search-d4
+# level: -
+# seed: 620374
+# variant: ecit
+# build: rules-a428f2b7
+# date: 2026-12-19
+0g1>0f3 0c8>1c8 0f1>1f1 0h8>1h8 0e2>1e2 1h8>1d8 0c2>0c4 0h7>0h5 0f3>0d4 1d8>1f8 0c4>1c4 0d7>1d7 0d4>0b5 0c7>0c6 0a2>1a2 0g8>1g8 0a1>0a3 0c6>0b5 0d1>0h5 0d8>0c8 0h5>0f7 0e8>0f7 0e1>0d1 1b5>1c3 0a3>0a7 0a8>0a7 0f2>0f3 1g8>1h6 0b1>1b1 0a7>0a1 0h2>0h4 1c3>1a4 1c4>0c4 0c8>0f5 1a2>1a3 0f5>0g6 1f1>1g2 0b5>0c4 0h1>0g1 0g6>0d3 1g2>1e4 1f8>1e8 0h4>1h4 1e8>1e4 1b1>1d2 0d3>0d4 0g1>0f1 0d4>0d3 0f1>1f1 1e4>1e2 1a7>1a8 1a4>1c3 1f1>0f1 0d3>0f1 0d1>0c2 0f1>0c1 0c2>1c2 1c1>1b2 0b2>0b4 0b8>0d7 0f3>0f4 1h6>1f5 1f7>1f8 0d7>0b8 0g2>0g4 0c1>0e1 1c2>0c2 0e1>0c1 0c2>1c2 0e7>0e6 1a3>1a4 0f8>0c5 0d2>0d4 1f1>1b1 1h5>1h6 0a1>0b1 0d4>0d5 0c1>0c3 0d5>0e6 0f7>0e8 0b4>0b5 0c3>0c1 0g4>0g5 0b7>1b7 1h6>1h7 0e8>0d8 0g5>0g6 0b1>0b4 0g6>1g6 0g7>0g6 0e6>0e7 0d8>0e8 1a4>0a4 1b1>1g1 1e6>1d7 0c4>0c3 0a4>1a4 0b4>0e4 1g6>1g7 1c3>1b1 1c2>1b2 0e4>0e3 0f4>0f5 0e3>0g3 0b5>0b6 1e2>1d2 1b2>1a1 0c1>0d2 0f5>0g6 0d2>0b2 0e7>1e7 0b2>0c2 1e7>1e8 1f5>1d6 1d7>1c8 0g3>0g4 0b6>0b7 1g1>1e1 0g6>0g7 0c2>0h7
+
+# result: 1-0
+# source: autopartida
+# label: Auto 0005 · search-d4
+# endreason: mate
+# policy: search-d4
+# level: -
+# seed: 776313
+# variant: ecit
+# build: rules-a428f2b7
+# date: 2026-12-19
+0d2>0d4 0g7>1g7 0a2>0a4 0f8>0g7 0e2>0e4 0b7>0b6 0f1>0c4 1g7>1g6 0f2>0f4 0g8>0f6 0c1>1c1 0h7>0h6 0g2>1g2 0c8>0b7 0a1>1a1 0f7>1f7 1a1>1a8 0f6>0d5 0c4>0d5 1f7>0f7 1a8>0a8 0e7>0e6 0d5>0e6 0d8>0h4 0e1>0e2 0c7>0c5 0a8>0b8 0e8>0e7 0b8>0h8 0b7>0e4 0g1>0f3 0h4>0g5 0f4>0g5 0d7>1d7 0e2>0e1 0g7>1g7 0b1>0d2 0e4>0b7 0h2>1h2 0c5>0c4 1h2>0h2 1g7>1e5 0e6>0c4 0b7>0f3 0d1>0f3 0a7>1a7 0f3>0f7 0e7>0d6 0h8>0h6 1g6>0g6 0h6>0g6 0d6>1d6 1g5>1e7
