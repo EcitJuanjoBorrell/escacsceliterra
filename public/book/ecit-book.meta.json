@@ -2,19 +2,19 @@
   "schema": 1,
   "variant": "ecit",
   "build": "rules-a428f2b7",
-  "generated": "2026-12-18",
+  "generated": "2026-12-21",
   "plies": {
     "1": {
       "entries": 1,
-      "observations": 123,
-      "solidMoves": 2,
-      "varietyPositions": 1
+      "observations": 163,
+      "solidMoves": 1,
+      "varietyPositions": 0
     },
     "2": {
       "entries": 1,
-      "observations": 67,
-      "solidMoves": 1,
-      "varietyPositions": 0
+      "observations": 87,
+      "solidMoves": 4,
+      "varietyPositions": 1
     }
   },
   "varietyPositions": 1
