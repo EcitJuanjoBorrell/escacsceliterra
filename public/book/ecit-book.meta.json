@@ -6,16 +6,16 @@
   "plies": {
     "1": {
       "entries": 1,
-      "observations": 183,
-      "solidMoves": 1,
-      "varietyPositions": 0
+      "observations": 198,
+      "solidMoves": 2,
+      "varietyPositions": 1
     },
     "2": {
       "entries": 1,
-      "observations": 94,
+      "observations": 101,
       "solidMoves": 4,
       "varietyPositions": 1
     }
   },
-  "varietyPositions": 1
+  "varietyPositions": 2
 }
